@@ -11,8 +11,8 @@ Read it first; this file only adds what is specific to this repository.
 
 - **`git pull` first.** Upptime commits here every few minutes; a stale clone
   once made a healthy pipeline look dead.
-- Edit only `.upptimerc.yml` and the hand-written parts of `README.md`
-  (outside the `start`/`end` markers). `.github/workflows` is generated;
+- Edit only `.upptimerc.yml`, `SECURITY.md` and the hand-written parts of
+  `README.md` (outside the `start`/`end` markers). `.github/workflows` is generated;
   workflow changes must be pushed over SSH because `GITHUB_TOKEN` cannot
   write there.
 - Pin `slug` on every monitor, or renaming it orphans its history.
