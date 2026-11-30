@@ -85,9 +85,9 @@ sites:
     connectTimeout: 10
     requestTimeout: 30
 
-  # /health is unauthenticated and cheap (no DB round-trip beyond a liveness
-  # check), so it is safe to hit every 5 minutes without adding to the
-  # per-IP rate limits real users share.
+  # /health is unauthenticated liveness: it touches nothing, D1 included, and
+  # is cached at the edge for 5 s, so it is safe to hit every 5 minutes without
+  # adding to the per-IP rate limits real users share.
   - name: api.pacestreak.com
     slug: api-pacestreak-com
     url: https://api.pacestreak.com/health
@@ -95,6 +95,20 @@ sites:
     expectedStatusCodes:
       - 200
     __dangerous__body_down_if_text_missing: "healthy"
+    maxRedirects: 0
+    connectTimeout: 10
+    requestTimeout: 30
+
+  # Readiness: one `SELECT 1` against D1. Public and verdict-only
+  # ({"status":"ready","checks":{"database":"ok"}}, or 503 "unavailable"), so
+  # it tells D1 trouble apart from the Worker being down, and nothing more.
+  - name: API database
+    slug: api-database
+    url: https://api.pacestreak.com/health/ready
+    maxResponseTime: 3000
+    expectedStatusCodes:
+      - 200
+    __dangerous__body_down_if_text_missing: '"status":"ready"'
     maxRedirects: 0
     connectTimeout: 10
     requestTimeout: 30
@@ -108,6 +122,21 @@ sites:
     expectedStatusCodes:
       - 200
     __dangerous__body_down_if_text_missing: '"status":"ok"'
+    maxRedirects: 0
+    connectTimeout: 10
+    requestTimeout: 30
+
+  # Staging (pacestreak-api-staging, deployed by hand). Liveness only: staging
+  # has no cron triggers (Free allows five per account and production uses
+  # three), so /health/worker there would be permanently stale. A red staging
+  # check never means production is down.
+  - name: API staging
+    slug: api-staging
+    url: https://pacestreak-api-staging.alzywelzy.workers.dev/health
+    maxResponseTime: 3000
+    expectedStatusCodes:
+      - 200
+    __dangerous__body_down_if_text_missing: "healthy"
     maxRedirects: 0
     connectTimeout: 10
     requestTimeout: 30
@@ -200,8 +229,12 @@ status-website:
       href: /
     - title: Website
       href: https://www.pacestreak.com
+    - title: App
+      href: https://app.pacestreak.com
     - title: Blog
       href: https://blog.pacestreak.com
+    - title: Docs
+      href: https://docs.pacestreak.com
     - title: Incidents
       href: https://github.com/$OWNER/$REPO/issues
     - title: GitHub

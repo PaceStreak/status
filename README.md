@@ -41,14 +41,18 @@ No servers, no third-party monitoring service, no bill.
 
 ## What is monitored
 
-| Monitor               | Why                                                                                                                                                              |
-| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `www.pacestreak.com`  | The canonical hostname. Asserts a 200 **and** that "PaceStreak" appears in the body — a healthy status code alone is not proof the page rendered.                |
-| `pacestreak.com`      | The apex. Redirects are followed, so this asserts the whole chain: DNS, certificate, the Cloudflare redirect rule, and the destination rendering.                |
-| `blog.pacestreak.com` | The blog, with the same body assertion.                                                                                                                          |
-| `app.pacestreak.com`  | The product's PWA shell. A 200 here proves nothing about the API behind it, hence the next monitor.                                                              |
-| `api.pacestreak.com`  | `/health`, asserting `"healthy"` in the body. Cheap and unauthenticated, so checking every five minutes never eats into the per-IP rate limits real users share. |
-| TLS, one per hostname | Certificate expiry for each of the five hosts above; DOWN when under 7 days remain.                                                                              |
+| Monitor               | Why                                                                                                                                                                                            |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `www.pacestreak.com`  | The canonical hostname. Asserts a 200 **and** that "PaceStreak" appears in the body — a healthy status code alone is not proof the page rendered.                                              |
+| `pacestreak.com`      | The apex. Redirects are followed, so this asserts the whole chain: DNS, certificate, the Cloudflare redirect rule, and the destination rendering.                                              |
+| `blog.pacestreak.com` | The blog, with the same body assertion.                                                                                                                                                        |
+| `app.pacestreak.com`  | The product's PWA shell. A 200 here proves nothing about the API behind it, hence the API monitors.                                                                                            |
+| `docs.pacestreak.com` | The docs site built from `PaceStreak/infra`, with the same body assertion.                                                                                                                     |
+| `api.pacestreak.com`  | `/health`, asserting `"healthy"` in the body. Liveness only: it touches nothing and is cached for 5 s, so checking every five minutes never eats into the per-IP rate limits real users share. |
+| API database          | `/health/ready`, asserting `"status":"ready"`. One `SELECT 1` against D1, so it tells a database problem apart from the Worker being down. Public and verdict-only.                            |
+| API scheduled jobs    | `/health/worker`, asserting `"status":"ok"`: the cron triggers ticked within the last 15 minutes.                                                                                              |
+| API staging           | The staging Worker's `/health`. Liveness only, because staging has no cron triggers. Red here never means production is down.                                                                  |
+| TLS, one per hostname | Certificate expiry for each of the six production hosts above; DOWN when under 7 days remain.                                                                                                  |
 
 ### Why one certificate check per hostname
 
